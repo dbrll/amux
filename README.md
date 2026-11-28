@@ -3,18 +3,22 @@
 `amux` is an agent multiplexer for macOS that gets out of the way.
 
 - **Dependable**: sessions and scrollback survive a hard reboot
-- **Lean**: 3,500 lines of Swift (+ 2500 lines of tests)
+- **Lean**: 3500 lines of Swift (+ 2500 lines of tests)
 - **Resource efficient**: native code, 880 KB binary + zmx (terminal session handler in Zig)
 - **KISS**: no embedded terminal, your terminal is the view
 - **Agent aware**: Claude Code, Codex, OpenCode and Pi are automatically detected and monitored
 - **Remote**: local or remote sessions over SSH
+
+The alternatives I tried did too much, changed constantly, and kept losing sessions across updates and reboots.
+
+This tool does one thing and does it well.
 
 ## Install
 
     brew install dbrll/tap/amux
 
 zmx, the single dependency, comes with it. Then run `amux` once in a terminal tab:
-it sets itself up and reports which integrations it set up.
+it sets itself up and reports which agent integrations it installed.
 
 Without Homebrew: `brew install neurosnap/tap/zmx`, then copy `amux` from the
 [releases](https://github.com/dbrll/amux/releases) to a folder in your `PATH`,
@@ -26,7 +30,7 @@ Run `amux` in a terminal tab. A sidebar opens next to it:
 
 <img width="422" height="736" alt="sidebar" src="https://github.com/user-attachments/assets/8824bbc7-baca-4ff1-a409-5bddd7a5a554" />
 
-- **⌘N** adds a project, **⌘T** adds a session the selected project
+- **⌘N** adds a project, **⌘T** adds a session to the selected project
 - A click shows the session in the tab
 - Right-click to rename, close, or open in a new tab
 - Quit the sidebar, and the tab goes back to its shell. Sessions keep running.
@@ -67,5 +71,4 @@ Run `amux setup` to switch the background service to that build.
 
 ## Is this slop?
 
-You bet. This project is entirely vibe-coded, yet it is a lot less sloppy than the alternatives I used so far, which motivated this project.
-Feedback welcome.
+Absolutely. This code is AI-generated, with a focus on concision and robustness. It has been tested but not thoroughly reviewed. Feedback welcome.
