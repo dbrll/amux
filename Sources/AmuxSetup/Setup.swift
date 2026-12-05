@@ -86,6 +86,7 @@ public struct Setup {
         } else {
             outcome = .unchanged
         }
+        try recordZmx()
         if outcome != .unchanged { try waitForHost() }
         return outcome
     }
@@ -125,6 +126,14 @@ public struct Setup {
         try FileManager.default.createDirectory(at: plist.deletingLastPathComponent(), withIntermediateDirectories: true)
         try FileManager.default.createDirectory(at: support, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
         try PropertyListSerialization.data(fromPropertyList: job(), format: .xml, options: 0).write(to: plist, options: .atomic)
+    }
+
+    /// Kept with the data, so it outlives the LaunchAgent and `amux uninstall`: a reinstall,
+    /// with Homebrew or by hand, keeps reaching the running sessions.
+    private func recordZmx() throws {
+        guard Installation.recordedZmx(in: support) != zmx else { return }
+        try FileManager.default.createDirectory(at: support, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
+        try Data((zmx + "\n").utf8).write(to: Installation.zmxRecord(in: support), options: .atomic)
     }
 
     private func failure(_ message: String) -> NSError {

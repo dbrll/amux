@@ -36,6 +36,22 @@ func zmxVersion(_ zmx: String) -> String? {
     return output.split(separator: "\n").first?.split(whereSeparator: \.isWhitespace).last.map(String.init)
 }
 
+/// Sessions this zmx cannot reach keep running, out of sight: typically started by another zmx
+/// version. Say so, and which zmx started them, rather than show a sidebar without them.
+func warnUnreachableSessions(_ zmx: String) {
+    let listed = (try? Subprocess.capture(zmx, ["list"])).map { ZmxList.parse(String(decoding: $0, as: UTF8.self)) } ?? []
+    let unreachable = listed.filter { Naming.isSessionName($0.name) && $0.unreachable }
+    guard !unreachable.isEmpty else { return }
+    let processes = (try? Subprocess.capture("/bin/ps", ["-axo", "args="])).map { String(decoding: $0, as: UTF8.self) } ?? ""
+    let others = ZmxList.sessionStarters(processes: processes).subtracting([zmx])
+        .filter { FileManager.default.isExecutableFile(atPath: $0) }.sorted()
+    var message = "amux: \(unreachable.count) sessions cannot be reached with zmx \(zmxVersion(zmx) ?? "?") (\(zmx)): "
+        + "another zmx started them. They keep running.\n"
+    if let other = others.first { message += "amux: to see them again, run: AMUX_ZMX='\(other)' amux setup\n" }
+    message += "amux: or restart the Mac: amux recreates them with this zmx.\n"
+    fputs(message, stderr)
+}
+
 let integrationsMarker = HostRPC.support.appendingPathComponent("integrations-installed")
 
 /// First use, moved or replaced binary: (re)configure the background service. Isolated runs
@@ -48,7 +64,8 @@ func ensureSetup(force: Bool = false, announce: Bool = true) -> String? {
     let zmx: String
     do { zmx = try Installation.requireZmx() } catch { fail(error.localizedDescription) }
     do {
-        switch try Setup.live(zmx: zmx).ensure(force: force) {
+        let outcome = try Setup.live(zmx: zmx).ensure(force: force)
+        switch outcome {
         case .unchanged:
             if force { fputs("amux: already set up: \(Installation.launchPath().path) host, zmx \(zmx)\n", stderr) }
         case .configured:
@@ -61,6 +78,7 @@ func ensureSetup(force: Bool = false, announce: Bool = true) -> String? {
         case .ownedBy(let other):
             fputs("amux: the background service runs \(other); run amux setup to use this copy instead\n", stderr)
         }
+        if force || outcome == .configured || outcome == .restarted { warnUnreachableSessions(zmx) }
     } catch { fail(error.localizedDescription) }
     guard let changes = Integrations.live().installOnce(marker: integrationsMarker) else { return nil }
     let report = "amux: set up to resume coding agents (amux integrations uninstall undoes it):\n" + Integrations.report(changes)

@@ -96,7 +96,11 @@ with tempfile.TemporaryDirectory(prefix='amux-opencode-', dir='/tmp') as directo
         time.sleep(1)  # Let the login shell start.
         subprocess.run([zmx, 'send', session, 'opencode\r'], env=env, check=True, stdout=subprocess.DEVNULL)
         record = root / f'agents/{session}.json'
-        wait_for(record.exists, 'the plugin recorded no conversation', timeout=30)
+        try:
+            wait_for(record.exists, 'the plugin recorded no conversation', timeout=30)
+        except AssertionError:
+            print(history()[-2000:], flush=True)
+            raise
         conversation = json.loads(record.read_text())['session_id']
         assert conversation.startswith('ses_'), conversation
         wait_for(lambda: (stored().get('agentRecord') or {}).get('session_id') == conversation and stored().get('agentToResume'),

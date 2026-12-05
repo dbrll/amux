@@ -3,7 +3,7 @@ import Darwin
 
 /// amux is a single executable; zmx is an external dependency.
 public enum Installation {
-    public static let version = "0.2.1"
+    public static let version = "0.2.2"
     public static let hostLabel = "co.dbrll.amux.host"
     public static let zmxInstallHint = "zmx is required. Install it with: brew install neurosnap/tap/zmx"
 
@@ -38,11 +38,21 @@ public enum Installation {
     }
 
     /// The zmx the installed host was set up with: viewers must use the same one, since sessions
-    /// started by one zmx version may not be reachable from another.
+    /// started by one zmx version may not be reachable from another. Also kept with the data,
+    /// so that it outlives `amux uninstall` and a reinstall picks the same one.
     public static var configuredZmx: String? {
-        guard !isIsolated, let data = try? Data(contentsOf: launchAgent),
-              let job = try? PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any] else { return nil }
-        return (job["EnvironmentVariables"] as? [String: String])?["AMUX_ZMX"]
+        guard !isIsolated else { return nil }
+        if let data = try? Data(contentsOf: launchAgent),
+           let job = try? PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any],
+           let zmx = (job["EnvironmentVariables"] as? [String: String])?["AMUX_ZMX"] { return zmx }
+        return recordedZmx(in: HostRPC.support)
+    }
+
+    public static func zmxRecord(in support: URL) -> URL { support.appendingPathComponent("zmx") }
+
+    public static func recordedZmx(in support: URL) -> String? {
+        (try? String(contentsOf: zmxRecord(in: support), encoding: .utf8))?
+            .trimmingCharacters(in: .whitespacesAndNewlines).nilIfEmpty
     }
 
     /// `AMUX_ZMX`, then the zmx of the installed host, then the PATH, then Homebrew's locations:
@@ -89,4 +99,8 @@ public enum SidebarLauncher {
         }
         return child
     }
+}
+
+private extension String {
+    var nilIfEmpty: String? { isEmpty ? nil : self }
 }

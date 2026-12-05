@@ -125,6 +125,18 @@ struct SetupTests {
         #expect(Installation.launchPath(for: copied, resolve: { _ in brewed }) == copied)
     }
 
+    @Test func theChosenZmxOutlivesUninstall() throws {
+        let fixture = try Fixture()
+        let amux = try fixture.executable()
+        let support = fixture.home.appendingPathComponent("Library/Application Support/AMUX")
+        _ = try fixture.setup(amux, zmx: "/Users/me/.local/libexec/amux/zmx").ensure()
+        #expect(try fixture.setup(amux).uninstall())
+        #expect(Installation.recordedZmx(in: support) == "/Users/me/.local/libexec/amux/zmx",
+                "a reinstall must keep reaching the sessions this zmx runs")
+        _ = try fixture.setup(amux, zmx: "/opt/homebrew/bin/zmx").ensure()
+        #expect(Installation.recordedZmx(in: support) == "/opt/homebrew/bin/zmx")
+    }
+
     @Test func uninstallRemovesOnlyOurService() throws {
         let fixture = try Fixture()
         let amux = try fixture.executable()

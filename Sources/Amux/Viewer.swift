@@ -28,11 +28,15 @@ private func noteContinued(_: Int32) { continued = 1 }
     }
 }
 
+/// Modes a full-screen program of the previous session may have left on in the terminal. Keyboard
+/// ones matter most: left on, the next shell receives `ESC[27;2;67~` instead of a capital C.
 private func resetTerminal() {
     let bytes = "\u{1B}[?1049l\u{1B}[?1047l\u{1B}[?47l" +
         "\u{1B}[?1000l\u{1B}[?1002l\u{1B}[?1003l\u{1B}[?1004l\u{1B}[?1005l\u{1B}[?1006l\u{1B}[?1015l" +
         "\u{1B}[?2004l\u{1B}[?2026l\u{1B}[?25h\u{1B}[?1l\u{1B}[?6l\u{1B}[?7h" +
-        "\u{1B}[<u\u{1B}[>0u\u{1B}[!p\u{1B}[H\u{1B}[2J\u{1B}[3J"
+        // xterm modifyOtherKeys off; kitty keyboard flags: pop every pushed level, then clear.
+        "\u{1B}[>4;0m\u{1B}[<99u\u{1B}[=0u" +
+        "\u{1B}[!p\u{1B}[H\u{1B}[2J\u{1B}[3J"
     try? FileHandle.standardOutput.write(contentsOf: Data(bytes.utf8))
 }
 

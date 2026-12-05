@@ -24,6 +24,20 @@ struct RPCTests {
         #expect(older.code == nil && older.output == "y")
     }
 
+    @Test func sessionsAnotherZmxStartedAreUnreachable() {
+        let text = "  name=amux-a\terr=Unexpected\tstatus=unreachable\n  name=amux-b\tpid=12\tclients=0\tcwd=/tmp\n"
+        #expect(ZmxList.parse(text).map(\.unreachable) == [true, false])
+        let processes = """
+        /Users/me/Library/Application Support/AMUX/bin/zmx run amux-291e -d /bin/zsh -l
+        /Users/me/.local/libexec/amux/zmx run amux-8098 -d exec /bin/zsh -l
+        /opt/homebrew/bin/zmx attach amux-9fdd
+        /opt/homebrew/bin/zmx list
+        vim /tmp/zmx run amux-x
+        """
+        #expect(ZmxList.sessionStarters(processes: processes) == [
+            "/Users/me/Library/Application Support/AMUX/bin/zmx", "/Users/me/.local/libexec/amux/zmx", "/opt/homebrew/bin/zmx"])
+    }
+
     @Test func names() {
         #expect(Naming.isSessionName(Naming.newSessionName()))
         #expect(!Naming.isSessionName("amux-"))
